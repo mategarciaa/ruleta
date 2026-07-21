@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ruleta Escudos Futbol Arg - TikTok</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: transparent;
+            font-family: 'Montserrat', sans-serif;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        .slot-container {
+            position: relative;
+            width: 450px;
+            height: 130px;
+            background: rgba(15, 15, 25, 0.9);
+            border: 4px solid #00ffcc;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 0 25px rgba(0, 255, 204, 0.5);
+            display: flex;
+            align-items: center;
+        }
+
+        .slot-container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 50%;
+            width: 4px;
+            background: #ff0055;
+            transform: translateX(-50%);
+            z-index: 10;
+            box-shadow: 0 0 10px #ff0055;
+        }
+
+        .reel-window {
+            width: 100%;
+            height: 110px;
+            overflow: hidden;
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .reel-strip {
+            display: flex;
+            position: absolute;
+            left: 0;
+            top: 0;
+            will-change: transform;
+        }
+
+        .item {
+            min-width: 130px;
+            height: 110px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            box-sizing: border-box;
+            padding: 5px;
+            background: rgba(255, 255, 255, 0.05);
+            border-right: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .item img {
+            max-height: 75px;
+            max-width: 90%;
+            object-fit: contain;
+            filter: drop-shadow(0px 0px 5px rgba(0,0,0,0.5));
+            transition: transform 0.2s ease;
+        }
+
+        .item.winner-highlight img {
+            transform: scale(1.2);
+            filter: drop-shadow(0px 0px 10px rgba(0, 255, 204, 0.8));
+        }
+
+        .item span {
+            font-size: 10px;
+            color: #888;
+            margin-top: 5px;
+            text-transform: uppercase;
+        }
+        
+        #winner-banner {
+            position: absolute;
+            bottom: -55px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #ff0055;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 14px;
+            transition: bottom 0.3s ease;
+            box-shadow: 0 0 15px rgba(255, 0, 85, 0.6);
+            white-space: nowrap;
+        }
+
+        #winner-banner.show {
+            bottom: -40px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="slot-container">
+        <div class="reel-window">
+            <div class="reel-strip" id="strip"></div>
+        </div>
+        <div id="winner-banner">¡NUEVO SEGUIDOR!</div>
+    </div>
+
+    <!-- Audios con enlaces web directos estables -->
+    <audio id="spin-sound" src="https://cdn.pixabay.com/audio/2022/03/15/audio_b5c538b14d.mp3" preload="auto"></audio>
+    <audio id="win-sound" src="https://cdn.pixabay.com/audio/2023/03/20/audio_731871b53e.mp3" preload="auto"></audio>
+
+    <script>
+        const equipos = [
+            "River Plate", "Boca Juniors", "Independiente", "Racing Club", "San Lorenzo",
+            "Estudiantes LP", "Gimnasia (LP)", "Rosario Central", "Newell's Old Boys", "Talleres",
+            "Belgrano", "Lanús", "Banfield", "Huracán", "Vélez Sarsfield",
+            "Argentinos Juniors", "Defensa y Justicia", "Atlético Tucumán", "Godoy Cruz", "Unión",
+            "Colón", "Platense", "Central Córdoba", "Barracas Central", "Sarmiento",
+            "Instituto", "Tigre", "Riestra", "Independiente Rivadavia", "San Martín (SJ)", "Aldosivi",
+            "Chacarita Juniors", "Atlanta", "Nueva Chicago", "Ferro Carril Oeste", "Almirante Brown",
+            "San Martín (T)", "Patronato", "Quilmes", "Gimnasia (M)", "Deportivo Morón"
+        ];
+
+        const imageFolder = 'escudos/';
+        const strip = document.getElementById('strip');
+        const banner = document.getElementById('winner-banner');
+        const itemWidth = 130;
+
+        const spinAudio = document.getElementById('spin-sound');
+        const winAudio = document.getElementById('win-sound');
+
+        function createItem(teamName, isWinner = false) {
+            const div = document.createElement('div');
+            div.className = `item ${isWinner ? 'winner-highlight' : ''}`;
+            
+            const img = document.createElement('img');
+            img.src = `${imageFolder}${teamName}.png`;
+            
+            img.onerror = function() {
+                this.style.display = 'none'; 
+                const fallback = document.createElement('div');
+                fallback.innerText = teamName;
+                fallback.style.fontSize = '10px';
+                fallback.style.color = 'red';
+                div.appendChild(fallback);
+            };
+
+            const span = document.createElement('span');
+            span.innerText = isWinner ? '¡GANADOR!' : teamName;
+
+            div.appendChild(img);
+            div.appendChild(span);
+            return div;
+        }
+
+        let currentStripItems = [];
+
+        function initStrip() {
+            strip.innerHTML = '';
+            currentStripItems = [];
+            for (let i = 0; i < 60; i++) {
+                const randomEquip = equipos[Math.floor(Math.random() * equipos.length)];
+                currentStripItems.push(randomEquip);
+                strip.appendChild(createItem(randomEquip));
+            }
+        }
+
+        initStrip();
+
+        function spinWheel(followerName = "NUEVO SEGUIDOR") {
+            banner.classList.remove('show');
+            
+            spinAudio.currentTime = 0;
+            spinAudio.play().catch(e => console.log("Audio en espera"));
+
+            const ganador = equipos[Math.floor(Math.random() * equipos.length)];
+            const winningIndex = 50; 
+            currentStripItems[winningIndex] = ganador;
+
+            strip.innerHTML = '';
+            currentStripItems.forEach((eq, idx) => {
+                strip.appendChild(createItem(eq, idx === winningIndex));
+            });
+
+            const targetPosition = -(winningIndex * itemWidth) + (450 / 2) - (itemWidth / 2);
+
+            strip.style.transition = 'none';
+            strip.style.transform = 'translateX(0px)';
+            strip.offsetHeight; 
+
+            strip.style.transition = 'transform 6s cubic-bezier(0.1, 0.9, 0.2, 1)';
+            strip.style.transform = `translateX(${targetPosition}px)`;
+
+            setTimeout(() => {
+                spinAudio.pause();
+                winAudio.currentTime = 0;
+                winAudio.play().catch(e => console.log("Audio de premio bloqueado"));
+
+                banner.innerText = `${followerName} ➔ ${ganador}`;
+                banner.classList.add('show');
+            }, 6000); 
+        }
+
+        // DETECTA CADA VEZ QUE LA FUENTE SE HACE VISIBLE EN OBS
+        document.addEventListener("visibilitychange", () => {
+            if (!document.hidden) {
+                setTimeout(() => {
+                    spinWheel("NUEVO SEGUIDOR");
+                }, 500);
+            }
+        });
+
+        // Clic manual por si acaso
+        document.body.addEventListener('click', () => {
+            spinWheel("TICKTOK USER");
+        });
+    </script>
+</body>
+</html>
